@@ -25,3 +25,11 @@ jobs:
 
       - name: Build with Maven
         run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Upload test JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: MixedMines-1.1.0-test
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 14
