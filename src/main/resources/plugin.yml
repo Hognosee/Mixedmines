@@ -1,13 +1,10 @@
 name: MixedMines
-version: 1.0.0
+version: 1.1.0
 main: br.com.mixedmines.MixedMinesPlugin
 author: Hognose
 description: Advanced mines system for Minecraft servers
 
 softdepend:
-  - WorldEdit
-  - FastAsyncWorldEdit
-  - WorldGuard
   - PlaceholderAPI
   - HolographicDisplays
 
@@ -20,7 +17,12 @@ commands:
 permissions:
   mixedmines.admin:
     default: op
-  mixedmines.use:
-    default: true
+    children:
+      mixedmines.reload: true
+      mixedmines.manage: true
+  mixedmines.manage:
+    default: op
   mixedmines.reload:
     default: op
+  mixedmines.use:
+    default: true
