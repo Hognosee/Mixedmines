@@ -104,6 +104,9 @@ public class MixedMinesCommand implements CommandExecutor {
                 player.sendMessage("§cVocê precisa definir p1 e p2 primeiro.");
                 return true;
             }
+            if (!isValidSelection(player, pos1, pos2)) {
+                return true;
+            }
 
             Mine mine = new Mine(mineName, pos1, pos2);
             mine.setResetPercent(100);
@@ -151,6 +154,9 @@ public class MixedMinesCommand implements CommandExecutor {
 
             if (pos1 == null || pos2 == null) {
                 player.sendMessage("§cDefina p1 e p2 primeiro.");
+                return true;
+            }
+            if (!isValidSelection(player, pos1, pos2)) {
                 return true;
             }
 
@@ -470,6 +476,31 @@ public class MixedMinesCommand implements CommandExecutor {
         }
 
         player.sendMessage("§cSubcomando desconhecido. Use §e/mixedmines help");
+        return true;
+    }
+
+    private boolean isValidSelection(Player player, Location pos1, Location pos2) {
+        if (pos1.getWorld() == null || pos2.getWorld() == null
+                || !pos1.getWorld().getName().equalsIgnoreCase(pos2.getWorld().getName())) {
+            player.sendMessage("§cAs duas posições precisam estar no mesmo mundo.");
+            return false;
+        }
+
+        long width = Math.abs((long) pos1.getBlockX() - pos2.getBlockX()) + 1L;
+        long height = Math.abs((long) pos1.getBlockY() - pos2.getBlockY()) + 1L;
+        long depth = Math.abs((long) pos1.getBlockZ() - pos2.getBlockZ()) + 1L;
+        long limit = Math.max(1L, plugin.getConfig().getLong("settings.reset-max-blocks", 250000L));
+
+        if (width > limit || height > limit / width) {
+            player.sendMessage("§cA região excede o limite de " + limit + " blocos.");
+            return false;
+        }
+
+        long area = width * height;
+        if (depth > limit / area) {
+            player.sendMessage("§cA região excede o limite de " + limit + " blocos.");
+            return false;
+        }
         return true;
     }
 
