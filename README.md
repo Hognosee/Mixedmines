@@ -93,3 +93,5 @@ Os seguintes recursos ainda não estão implementados nesta versão: reset peri�
 O projeto usa dependências com escopo provided; elas não são incorporadas ao JAR final. Instale os plugins opcionais no servidor para ativar seus hooks.
 
 Desenvolvido por **Hognose**.
+
+Build de teste 1.1.0: gerado automaticamente pelo GitHub Actions.
