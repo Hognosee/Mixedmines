@@ -50,27 +50,37 @@ public final class MineResetUtil {
         final int minZ = Math.min(pos1.getBlockZ(), pos2.getBlockZ());
         final int maxZ = Math.max(pos1.getBlockZ(), pos2.getBlockZ());
 
-        final long total = (long) (maxX - minX + 1) *
-                (long) (maxY - minY + 1) * (long) (maxZ - minZ + 1);
-        final long maximum = plugin.getConfig().getLong("settings.reset-max-blocks", 250000L);
-        if (total <= 0L || total > maximum) {
+        final long widthLong = (long) maxX - (long) minX + 1L;
+        final long heightLong = (long) maxY - (long) minY + 1L;
+        final long depthLong = (long) maxZ - (long) minZ + 1L;
+        final long maximum = Math.max(1L,
+                plugin.getConfig().getLong("settings.reset-max-blocks", 250000L));
+
+        if (widthLong <= 0L || heightLong <= 0L || depthLong <= 0L
+                || widthLong > maximum
+                || heightLong > maximum / widthLong
+                || depthLong > maximum / (widthLong * heightLong)) {
             plugin.getLogger().warning("Reset cancelado para a mina '" + mine.getName() +
-                    "': volume " + total + " excede o limite configurado (" + maximum + ").");
+                    "': região excede o limite configurado de " + maximum + " blocos.");
             mine.setResetting(false);
             ACTIVE_RESETS.remove(mine);
             return;
         }
 
+        final long total = widthLong * heightLong * depthLong;
         mine.setResetting(true);
         final int mined = mine.getBrokenBlocks();
-        final int width = maxX - minX + 1;
-        final int depth = maxZ - minZ + 1;
+        final int width = (int) widthLong;
+        final int depth = (int) depthLong;
 
         // Move players above the mine before replacing its blocks.
         double centerX = (minX + maxX) / 2.0D + 0.5D;
         double centerZ = (minZ + maxZ) / 2.0D + 0.5D;
         double safeY = Math.min(maxY + 2.0D, world.getMaxHeight() - 2.0D);
         Location safeLocation = new Location(world, centerX, safeY, centerZ);
+        if (mine.contains(safeLocation)) {
+            safeLocation = world.getSpawnLocation().clone().add(0.5D, 1.0D, 0.5D);
+        }
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (mine.contains(player.getLocation())) player.teleport(safeLocation);
         }
