@@ -10,19 +10,35 @@ import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
 public final class MineResetUtil {
+
+    private static final Set<Mine> ACTIVE_RESETS =
+            Collections.synchronizedSet(new HashSet<Mine>());
 
     private MineResetUtil() {
     }
 
     public static void resetMine(final Mine mine) {
-        if (mine == null || mine.isResetting()) return;
+        if (mine == null || !ACTIVE_RESETS.add(mine)) return;
 
         final Location pos1 = mine.getPos1();
         final Location pos2 = mine.getPos2();
         if (pos1 == null || pos2 == null || pos1.getWorld() == null ||
                 pos2.getWorld() == null ||
                 !pos1.getWorld().getName().equalsIgnoreCase(pos2.getWorld().getName())) {
+            mine.setResetting(false);
+            ACTIVE_RESETS.remove(mine);
+            return;
+        }
+
+        final MixedMinesPlugin plugin = MixedMinesPlugin.getInstance();
+        if (plugin == null || !plugin.isEnabled()) {
+            mine.setResetting(false);
+            ACTIVE_RESETS.remove(mine);
             return;
         }
 
@@ -33,40 +49,45 @@ public final class MineResetUtil {
         final int maxY = Math.max(pos1.getBlockY(), pos2.getBlockY());
         final int minZ = Math.min(pos1.getBlockZ(), pos2.getBlockZ());
         final int maxZ = Math.max(pos1.getBlockZ(), pos2.getBlockZ());
-        final int mined = mine.getBrokenBlocks();
 
-        // Move players out of the region before changing blocks.
-        double centerX = (minX + maxX) / 2.0D + 0.5D;
-        double centerZ = (minZ + maxZ) / 2.0D + 0.5D;
-        Location safe = new Location(world, centerX, maxY + 2.0D, centerZ);
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            if (mine.contains(player.getLocation())) {
-                player.teleport(safe);
-            }
+        final long total = (long) (maxX - minX + 1) *
+                (long) (maxY - minY + 1) * (long) (maxZ - minZ + 1);
+        final long maximum = plugin.getConfig().getLong("settings.reset-max-blocks", 250000L);
+        if (total <= 0L || total > maximum) {
+            plugin.getLogger().warning("Reset cancelado para a mina '" + mine.getName() +
+                    "': volume " + total + " excede o limite configurado (" + maximum + ").");
+            mine.setResetting(false);
+            ACTIVE_RESETS.remove(mine);
+            return;
         }
 
-        final int total = mine.getVolume();
-        if (total <= 0) return;
+        mine.setResetting(true);
+        final int mined = mine.getBrokenBlocks();
+        final int width = maxX - minX + 1;
+        final int depth = maxZ - minZ + 1;
 
-        int batchSize = MixedMinesPlugin.getInstance().getConfig()
-                .getInt("settings.reset-batch-size", 500);
-        if (batchSize < 1) batchSize = 500;
-        final int perTick = batchSize;
+        // Move players above the mine before replacing its blocks.
+        double centerX = (minX + maxX) / 2.0D + 0.5D;
+        double centerZ = (minZ + maxZ) / 2.0D + 0.5D;
+        double safeY = Math.min(maxY + 2.0D, world.getMaxHeight() - 2.0D);
+        Location safeLocation = new Location(world, centerX, safeY, centerZ);
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (mine.contains(player.getLocation())) player.teleport(safeLocation);
+        }
+
+        int configuredBatch = plugin.getConfig().getInt("settings.reset-batch-size", 500);
+        final int batchSize = Math.max(1, configuredBatch);
 
         new BukkitRunnable() {
-            private int index = 0;
+            private long index = 0L;
 
             @Override
             public void run() {
                 int processed = 0;
-                while (index < total && processed < perTick) {
-                    int xOffset = index % (maxX - minX + 1);
-                    int zOffset = (index / (maxX - minX + 1)) % (maxZ - minZ + 1);
-                    int yOffset = index / ((maxX - minX + 1) * (maxZ - minZ + 1));
-
-                    int x = minX + xOffset;
-                    int y = minY + yOffset;
-                    int z = minZ + zOffset;
+                while (index < total && processed < batchSize) {
+                    int x = minX + (int) (index % width);
+                    int z = minZ + (int) ((index / width) % depth);
+                    int y = minY + (int) (index / ((long) width * depth));
 
                     Block block = world.getBlockAt(x, y, z);
                     Material material = mine.getRandomMaterial();
@@ -79,6 +100,7 @@ public final class MineResetUtil {
                 if (index >= total) {
                     mine.resetStats();
                     mine.setResetting(false);
+                    ACTIVE_RESETS.remove(mine);
                     cancel();
 
                     if (!mine.isSilent()) {
@@ -88,6 +110,6 @@ public final class MineResetUtil {
                     }
                 }
             }
-        }.runTaskTimer(MixedMinesPlugin.getInstance(), 0L, 1L);
+        }.runTaskTimer(plugin, 0L, 1L);
     }
 }
