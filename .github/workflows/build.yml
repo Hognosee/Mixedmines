@@ -1,0 +1,35 @@
+name: Maven Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 8
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "8"
+          cache: maven
+
+      - name: Build with Maven
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Upload test JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: MixedMines-1.1.0-test
+          path: target/*.jar
+          if-no-files-found: error
+          retention-days: 14

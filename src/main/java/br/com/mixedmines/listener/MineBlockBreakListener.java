@@ -13,51 +13,34 @@ import org.bukkit.event.block.BlockBreakEvent;
 public class MineBlockBreakListener implements Listener {
 
     @EventHandler
-    public void onBlockBreak(BlockBreakEvent event) {
-        if (event.isCancelled()) return;
-        if (event.getBlock().getType() == Material.AIR) return;
+    public void onBlockBreak(final BlockBreakEvent event) {
+        if (event.isCancelled() || event.getBlock().getType() == Material.AIR) return;
 
         for (final Mine mine : MineManager.getMines().values()) {
-            if (mine.contains(event.getBlock().getLocation())) {
-                mine.addBrokenBlock();
+            if (!mine.contains(event.getBlock().getLocation())) continue;
+            if (mine.isResetting()) {
+                event.setCancelled(true);
+                return;
+            }
 
-                if (!mine.isResetting() && mine.getBrokenPercentage() >= mine.getResetPercent()) {
-                    mine.setResetting(true);
-
-                    if (mine.getResetDelay() > 0) {
-
-                        if (!mine.isSilent()) {
-                            Bukkit.broadcastMessage(
-                                    "§e§lMIXEDMINES §7» A mina §a" + mine.getName() +
-                                            " §7irá resetar em §e" + mine.getResetDelay() + "s§7."
-                            );
-                        }
-
-                        Bukkit.getScheduler().runTaskLater(
-                                MixedMinesPlugin.getInstance(),
-                                new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        MineResetUtil.resetMine(mine);
-                                    }
-                                },
-                                mine.getResetDelay() * 20L
-                        );
-                    } else {
-                        Bukkit.getScheduler().runTask(
-                                MixedMinesPlugin.getInstance(),
-                                new Runnable() {
-                                    @Override
-                                    public void run() {
-                                        MineResetUtil.resetMine(mine);
-                                    }
-                                }
-                        );
-                    }
+            mine.addBrokenBlock();
+            if (mine.getBrokenPercentage() >= mine.getResetPercent()) {
+                mine.setResetting(true);
+                if (mine.getResetDelay() > 0 && !mine.isSilent()) {
+                    Bukkit.broadcastMessage("§e§lMIXEDMINES §7» A mina §a" +
+                            mine.getName() + " §7irá resetar em §e" +
+                            mine.getResetDelay() + "s§7.");
                 }
 
-                break;
+                Bukkit.getScheduler().runTaskLater(MixedMinesPlugin.getInstance(),
+                        new Runnable() {
+                            @Override
+                            public void run() {
+                                MineResetUtil.resetMine(mine);
+                            }
+                        }, mine.getResetDelay() * 20L);
             }
+            return;
         }
     }
 }

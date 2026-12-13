@@ -4,6 +4,7 @@ language:
 
 settings:
   reset-batch-size: 500
+  reset-max-blocks: 250000
   default-reset-seconds: 300
 
 holograms:
