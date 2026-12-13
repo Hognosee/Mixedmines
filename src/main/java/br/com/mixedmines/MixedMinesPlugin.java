@@ -16,6 +16,7 @@ public class MixedMinesPlugin extends JavaPlugin {
     private static MixedMinesPlugin instance;
     private MinesFileManager minesFileManager;
     private int hologramTaskId = -1;
+    private boolean hologramsAvailable = false;
 
     @Override
     public void onEnable() {
@@ -50,6 +51,7 @@ public class MixedMinesPlugin extends JavaPlugin {
             getLogger().info("HolographicDisplays não encontrado; hologramas desativados.");
             return;
         }
+        hologramsAvailable = true;
         for (Mine mine : MineManager.getMines().values()) MineHologramManager.createHologram(mine);
         long interval = Math.max(1L, getConfig().getLong("holograms.update-ticks", 40L));
         hologramTaskId = Bukkit.getScheduler().scheduleSyncRepeatingTask(this, new Runnable() {
@@ -63,7 +65,10 @@ public class MixedMinesPlugin extends JavaPlugin {
             Bukkit.getScheduler().cancelTask(hologramTaskId);
             hologramTaskId = -1;
         }
-        MineHologramManager.deleteAll();
+        if (hologramsAvailable) {
+            MineHologramManager.deleteAll();
+            hologramsAvailable = false;
+        }
         if (minesFileManager != null) minesFileManager.save();
         MineManager.getMines().clear();
         instance = null;
