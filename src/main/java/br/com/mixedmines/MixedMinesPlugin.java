@@ -45,7 +45,10 @@ public class MixedMinesPlugin extends JavaPlugin {
             Bukkit.getScheduler().cancelTask(hologramTaskId);
             hologramTaskId = -1;
         }
-        MineHologramManager.deleteAll();
+        if (hologramsAvailable) {
+            MineHologramManager.deleteAll();
+            hologramsAvailable = false;
+        }
         if (!getConfig().getBoolean("holograms.enabled", true)) return;
         if (Bukkit.getPluginManager().getPlugin("HolographicDisplays") == null) {
             getLogger().info("HolographicDisplays não encontrado; hologramas desativados.");
