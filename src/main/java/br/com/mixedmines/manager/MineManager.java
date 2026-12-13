@@ -15,11 +15,11 @@ public class MineManager {
     private static final Map<String, Mine> mines = new HashMap<String, Mine>();
 
     public static void addMine(Mine mine) {
-        mines.put(mine.getName().toLowerCase(), mine);
+        if (mine != null) mines.put(mine.getName().toLowerCase(), mine);
     }
 
     public static Mine getMine(String name) {
-        return mines.get(name.toLowerCase());
+        return name == null ? null : mines.get(name.toLowerCase());
     }
 
     public static Map<String, Mine> getMines() {
@@ -27,42 +27,38 @@ public class MineManager {
     }
 
     public static void loadMines(FileConfiguration config) {
-        if (!config.contains("mines")) return;
-
+        mines.clear();
         ConfigurationSection minesSection = config.getConfigurationSection("mines");
         if (minesSection == null) return;
 
         for (String mineName : minesSection.getKeys(false)) {
+            ConfigurationSection section = minesSection.getConfigurationSection(mineName);
+            if (section == null) continue;
 
-            ConfigurationSection mineSection = minesSection.getConfigurationSection(mineName);
-            if (mineSection == null) continue;
-
-            Location pos1 = LocationUtil.loadLocation(mineSection.getConfigurationSection("pos1"));
-            Location pos2 = LocationUtil.loadLocation(mineSection.getConfigurationSection("pos2"));
+            Location pos1 = LocationUtil.loadLocation(section.getConfigurationSection("pos1"));
+            Location pos2 = LocationUtil.loadLocation(section.getConfigurationSection("pos2"));
+            if (pos1 == null || pos2 == null || pos1.getWorld() == null ||
+                    pos2.getWorld() == null ||
+                    !pos1.getWorld().getName().equalsIgnoreCase(pos2.getWorld().getName())) {
+                continue;
+            }
 
             Mine mine = new Mine(mineName, pos1, pos2);
+            mine.setResetPercent(Math.max(1, Math.min(100,
+                    section.getInt("reset-percent", 100))));
+            mine.setResetDelay(Math.max(0, section.getInt("reset-delay", 0)));
+            mine.setSilent(section.getBoolean("silent", false));
 
-            int resetPercent = mineSection.getInt("reset-percent", 100);
-            mine.setResetPercent(resetPercent);
-
-            int resetDelay = mineSection.getInt("reset-delay", 0);
-            mine.setResetDelay(resetDelay);
-
-            boolean silent = mineSection.getBoolean("silent", false);
-            mine.setSilent(silent);
-
-            ConfigurationSection compositionSection = mineSection.getConfigurationSection("composition");
-            if (compositionSection != null) {
-                for (String materialName : compositionSection.getKeys(false)) {
+            ConfigurationSection composition = section.getConfigurationSection("composition");
+            if (composition != null) {
+                for (String materialName : composition.getKeys(false)) {
                     Material material = Material.matchMaterial(materialName);
-
-                    if (material != null) {
-                        int percent = compositionSection.getInt(materialName);
+                    int percent = composition.getInt(materialName);
+                    if (material != null && percent > 0 && percent <= 100) {
                         mine.setBlock(material, percent);
                     }
                 }
             }
-
             addMine(mine);
         }
     }
