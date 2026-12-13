@@ -18,17 +18,13 @@ public class MixedMinesPlugin extends JavaPlugin {
     @Override
     public void onEnable() {
         instance = this;
-
         saveDefaultConfig();
-        this.minesFileManager = new MinesFileManager(this);
-
+        minesFileManager = new MinesFileManager(this);
         MineManager.loadMines(minesFileManager.getConfig());
 
-        MixedMinesCommand commandExecutor = new MixedMinesCommand(this);
-        MixedMinesTabCompleter tabCompleter = new MixedMinesTabCompleter(this);
-
-        getCommand("mixedmines").setExecutor(commandExecutor);
-        getCommand("mixedmines").setTabCompleter(tabCompleter);
+        MixedMinesCommand executor = new MixedMinesCommand(this);
+        getCommand("mixedmines").setExecutor(executor);
+        getCommand("mixedmines").setTabCompleter(new MixedMinesTabCompleter(this));
 
         getServer().getPluginManager().registerEvents(new MineBlockBreakListener(), this);
         getServer().getPluginManager().registerEvents(new SelectionListener(), this);
@@ -36,22 +32,21 @@ public class MixedMinesPlugin extends JavaPlugin {
         if (Bukkit.getPluginManager().getPlugin("PlaceholderAPI") != null) {
             new MixedMinesPlaceholder(this).register();
             getLogger().info("Hook com PlaceholderAPI habilitado.");
-        } else {
-            getLogger().warning("PlaceholderAPI não encontrada. Placeholders desativadas.");
         }
-
-        getLogger().info("MixedMines habilitado com sucesso.");
+        getLogger().info("MixedMines habilitado. Minas carregadas: " +
+                MineManager.getMines().size());
     }
 
     @Override
     public void onDisable() {
-        getLogger().info("MixedMines desabilitado.");
+        if (minesFileManager != null) minesFileManager.save();
+        MineManager.getMines().clear();
+        instance = null;
     }
 
     public void reloadPlugin() {
         reloadConfig();
         minesFileManager.reload();
-        MineManager.getMines().clear();
         MineManager.loadMines(minesFileManager.getConfig());
     }
 
