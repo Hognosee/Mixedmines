@@ -1,271 +1,95 @@
-# ⛏️ MixedMines
+# MixedMines
 
-Sistema avançado de minas para servidores **Spigot 1.8.8**, com foco em performance, customização e experiência profissional.
+Plugin de gerenciamento de minas para servidores **Spigot/Paper 1.8.8**, compilado para **Java 8**.
 
----
+## Recursos implementados
 
-## 📌 Visão Geral
+- Criação de minas por seleção de duas posições (p1 / p2) ou wand.
+- Composição configurável de blocos por porcentagem.
+- Reset manual e automático por percentual de blocos minerados.
+- Delay antes do reset e opção de reset silencioso.
+- Reset processado em lotes por tick para reduzir picos de lag.
+- Limite de volume por mina para evitar operações excessivamente grandes.
+- PlaceholderAPI opcional.
+- HolographicDisplays opcional, com atualização periódica das informações.
+- Salvamento de minas em mines.yml.
 
-O **MixedMines** é um plugin completo de minas que permite criar regiões mineráveis com:
+## Requisitos
 
-* composição personalizada de blocos
-* reset automático por tempo ou porcentagem
-* sistema de bônus avançado
-* ranking de mineradores por mina
-* integração com PlaceholderAPI
-* efeitos visuais e recompensas configuráveis
+- Spigot ou Paper 1.8.8.
+- Java 8.
+- PlaceholderAPI (opcional).
+- HolographicDisplays 2.4.9 (opcional).
 
-Ideal para servidores **Survival, Prison, Rankup e Skyblock**.
+## Instalação
 
----
+1. Compile com mvn clean package.
+2. Copie o JAR gerado em target/ para a pasta plugins.
+3. Inicie o servidor para gerar os arquivos de configuração.
+4. Instale PlaceholderAPI e/ou HolographicDisplays caso deseje essas integrações.
 
-## 🚀 Recursos
+## Comandos
 
-### 🪨 Sistema de Minas
+| Comando | Função |
+|---|---|
+| /mixedmines help | Exibe os comandos. |
+| /mixedmines version | Exibe a versão. |
+| /mixedmines wand | Entrega a ferramenta de seleção. |
+| /mixedmines p1 e p2 | Define as posições pela localização do jogador. |
+| /mixedmines create <nome> | Cria uma mina com a seleção atual. |
+| /mixedmines redefine <mina> | Altera a região da mina. |
+| /mixedmines list | Lista as minas. |
+| /mixedmines info <mina> | Exibe informações da mina. |
+| /mixedmines reset <mina> | Inicia o reset manual. |
+| /mixedmines set <mina> <bloco> <percentual> | Define a participação de um bloco na composição. |
+| /mixedmines unset <mina> <bloco> | Remove um bloco da composição. |
+| /mixedmines flag <mina> reset-percent <1-100> | Define o percentual de reset. |
+| /mixedmines flag <mina> reset-delay <segundos> | Define o atraso do reset. |
+| /mixedmines flag <mina> silent <true/false> | Ativa/desativa o anúncio global. |
+| /mixedmines reload | Recarrega as configurações. |
 
-* Criação e redefinição de minas
-* Seleção por **p1 / p2**
-* Detecção automática da mina atual
-* Composição de blocos por porcentagem
-* Reset manual, por % e por tempo
-* Delay de reset configurável
-* Modo silencioso (sem broadcast)
+Os comandos de gerenciamento exigem a permissão mixedmines.manage; o reload exige mixedmines.reload. Ambas são concedidas por padrão a operadores.
 
----
+## Configuração
 
-### 🎁 Sistema de Bônus
+config.yml:
 
-* Suporte a múltiplos tipos de recompensa:
+    language:
+      default: pt_br
+      fallback: en_us
 
-  * `command`
-  * `item`
-  * `money` (via comando)
-  * `effect`
-  * `sound`
-  * `title`
-  * `actionbar`
-  * `firework`
-  * `message`
-* Chance configurável
-* Cooldown por jogador
-* Permissão por bônus
-* Broadcast opcional
-* Múltiplas recompensas por bônus
+    settings:
+      reset-batch-size: 500
+      reset-max-blocks: 250000
+      default-reset-seconds: 300
 
----
+    holograms:
+      enabled: true
+      update-ticks: 40
 
-### 🥇 Ranking (Top Mineradores)
+- reset-batch-size: quantidade máxima de blocos substituídos por tick.
+- reset-max-blocks: volume máximo permitido para um reset.
+- holograms.enabled: habilita hologramas quando HolographicDisplays estiver instalado.
+- holograms.update-ticks: intervalo de atualização dos hologramas.
 
-* Top por mina
-* Ranking atualizado em tempo real
-* Reset automático ao resetar a mina
-* Persistência em `tops.yml`
+As minas ficam em plugins/MixedMines/mines.yml.
 
----
+## PlaceholderAPI
 
-### 🔌 PlaceholderAPI
+Formato: %mixedmines_<mina>_<campo>%
 
-Suporte completo para integração com:
+Campos disponíveis: broken, percentage, volume, reset_percent, reset_delay, silent, composition_total, width, height, depth e world.
 
-* Scoreboards
-* Hologramas
-* TAB / FeatherBoard
+Exemplo: %mixedmines_pvp_percentage%.
 
-#### Exemplos:
+## Roadmap
 
-```
-%mixedmines_current_name%
-%mixedmines_current_percentage%
+Os seguintes recursos ainda não estão implementados nesta versão: reset periódico por tempo, ranking persistente, sistema de bônus/recompensas, GUI administrativa, eventos globais de mina, integração com Vault e API pública.
 
-%mixedmines_mina_top_1%
-%mixedmines_mina_top_1_amount%
+## Build
 
-%mixedmines_mina_player_position%
-%mixedmines_mina_player_broken%
-```
+    mvn clean package
 
----
+O projeto usa dependências com escopo provided; elas não são incorporadas ao JAR final. Instale os plugins opcionais no servidor para ativar seus hooks.
 
-### 🎆 Efeitos Visuais
-
-Quando um bônus ativa:
-
-* Som (`Sound`)
-* Title / Subtitle
-* ActionBar
-* Firework
-* Mensagem no chat
-
-Tudo configurável.
-
----
-
-### 📍 Teleporte de Mina
-
-* Definição de spawn da mina
-* Teleporte automático no reset
-* Comando dedicado
-
----
-
-### ⚙️ Composição Avançada
-
-Defina múltiplos blocos:
-
-```
-/mixedmines setcomposition mina stone;80,iron_ore;15,gold_ore;5
-```
-
-✔ Validação automática
-✔ Soma obrigatória = 100%
-
----
-
-## 📦 Comandos
-
-### Administração
-
-```
-/mixedmines create <mina>
-/mixedmines redefine <mina>
-/mixedmines list
-/mixedmines info [mina]
-
-/mixedmines p1
-/mixedmines p2
-
-/mixedmines setcomposition <mina> <lista>
-/mixedmines settp <mina>
-
-/mixedmines reset <mina>
-/mixedmines silent <mina> <true/false>
-
-/mixedmines setresetpercent <mina> <0-100>
-/mixedmines setresettime <mina> <segundos>
-/mixedmines setresetdelay <mina> <segundos>
-
-/mixedmines bonus add <mina> <id>
-/mixedmines bonus remove <mina> <id>
-/mixedmines bonus list <mina>
-
-/mixedmines reload
-```
-
----
-
-### Jogadores
-
-```
-/mixedmines top [mina]
-```
-
----
-
-## ⚙️ Configuração
-
-### Exemplo básico
-
-```yml
-mines:
-  teste:
-    pos1: "world,0,60,0,0,0"
-    pos2: "world,10,65,10,0,0"
-    tp: "world,5,66,5,0,0"
-
-    silent: false
-    reset-percent: 70
-    reset-delay: 5
-    reset-time: 300
-
-    composition:
-      STONE: 80
-      IRON_ORE: 15
-      GOLD_ORE: 5
-
-    bonuses:
-      vip:
-        chance: 2.0
-        cooldown: 30
-        broadcast: false
-        rewards:
-          - type: command
-            value: "give %player% diamond 1"
-          - type: sound
-            value: "LEVEL_UP"
-          - type: title
-            title: "&a&lBÔNUS!"
-            subtitle: "&fVocê ganhou um diamante"
-          - type: actionbar
-            value: "&e+1 Diamante"
-          - type: firework
-            power: 1
-```
-
----
-
-## 📁 Arquivos
-
-```
-/plugins/MixedMines/
-├── config.yml
-├── tops.yml
-```
-
----
-
-## 🧠 Performance
-
-* Não salva a cada bloco quebrado
-* Auto-save assíncrono
-* Uso de cache interno
-* Baixo impacto em servidores 1.8.8
-
----
-
-## 🔮 Roadmap
-
-* GUI administrativa
-* Hologramas automáticos
-* Integração com Vault (economia real)
-* Sistema de eventos de mina (x2 drops, bônus global)
-* API pública para desenvolvedores
-* Cache por chunk (alta performance)
-
----
-
-## 🛠️ Requisitos
-
-* Spigot 1.8.8
-* Java 8
-* PlaceholderAPI (opcional)
-
----
-
-## 👨‍💻 Autor
-
-Desenvolvido por **Hognose**
-
----
-
-## 📜 Licença
-
-Uso privado ou público permitido.
-Não redistribuir sem autorização.
-
----
-
-## ⭐ Dica
-
-Use junto com:
-
-* FeatherBoard
-* TAB
-* HolographicDisplays
-
-Para extrair o máximo do sistema de placeholders.
-
----
-
-## 💬 Suporte
-
-Se precisar de melhorias, integração ou versão customizada, só chamar.
+Desenvolvido por **Hognose**.
