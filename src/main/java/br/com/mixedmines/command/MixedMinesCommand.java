@@ -35,6 +35,15 @@ public class MixedMinesCommand implements CommandExecutor {
 
         Player player = (Player) sender;
 
+        if (args.length > 0
+                && !args[0].equalsIgnoreCase("help")
+                && !args[0].equalsIgnoreCase("version")
+                && !args[0].equalsIgnoreCase("reload")
+                && !player.hasPermission("mixedmines.manage")) {
+            player.sendMessage("§cVocê não tem permissão.");
+            return true;
+        }
+
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             sendHelp(player);
             return true;
@@ -237,8 +246,13 @@ public class MixedMinesCommand implements CommandExecutor {
                 return true;
             }
 
+            if (mine.isResetting()) {
+                player.sendMessage("§cEssa mina já está com um reset agendado ou em andamento.");
+                return true;
+            }
+
             MineResetUtil.resetMine(mine);
-            player.sendMessage("§aMina '" + mine.getName() + "' resetada.");
+            player.sendMessage("§aReset da mina '" + mine.getName() + "' iniciado.");
             return true;
         }
 
